@@ -4,6 +4,8 @@ import * as S from './sunet.js';
 import * as Scena from './scena.js';
 import { miscarea, gestul, panaInCerc, seLeaga } from './miscare.js';
 import { arataAlbum, cuFotograf, desenPremiu, CE_JUDECA, poza as pozaMica } from './album.js';
+import { numele } from './nume.js';
+import { PERSONAJE, cunoscut } from './personaje.js';
 
 const CHEIE = 'podiumul-proba';
 const $ = (id) => document.getElementById(id);
@@ -19,8 +21,12 @@ function citeste() {
 }
 const peDisc = () => { try { return localStorage.getItem(CHEIE); } catch { return null; } };
 let scris = peDisc();
-try { D.desenat.id = localStorage.getItem('podiumul-personaj') ?? '1'; } catch { /* navigare privata */ }
+let dataTrecuta = null;
+try { dataTrecuta = cunoscut(localStorage.getItem('podiumul-personaj'), null); } catch { /* navigare privata */ }
+D.desenat.id = dataTrecuta ?? '1';
 export const joc = { s: citeste(), faza: 'start', aleasa: null, pauza: false };
+// Numele scris de mana are intaietate, oricine ar fi ales.
+const cuCine = () => { const { scurt, lung } = joc.s.nume, al = numele(D.desenat.id); return { scurt: scurt || lung || al, lung: lung || scurt || al }; };
 const salveaza = () => { try { localStorage.setItem(CHEIE, JSON.stringify(joc.s)); scris = peDisc(); } catch { /* fara spatiu sau navigare privata */ } };
 
 let W = 390, H = 660, u = 1, cutie = null;
@@ -161,7 +167,7 @@ function deseneazaHaine() {
     b.className = `haina${joc.aleasa === p ? ' aleasa' : ''}${doarme ? ' ocupata' : ''}`;
     b.dataset.p = p;
     b.setAttribute('aria-pressed', purtata);
-    b.setAttribute('aria-label', doarme ? `${p}, doarme pisica pe ea` : `${p === 'fusta' && D.desenat.id === '2' ? 'pantaloni scurti' : p}: ${R.PIESE[p].semne.join(', ')}`);
+    b.setAttribute('aria-label', doarme ? `${p}, doarme pisica pe ea` : `${p === 'fusta' ? PERSONAJE[D.desenat.id].podiumul.fusta : p}: ${R.PIESE[p].semne.join(', ')}`);
     b.append(panzaMica(mic, mic, (q) => icoana(q, p, purtata ? tinuta[l].c : culoareaPiesei(p), mic, purtata ? tinuta[l].m : modelul(p)), 'poza'));
     const semne = document.createElement('div');
     semne.className = 'semne'; semne.innerHTML = R.PIESE[p].semne.map((x) => D.temaSvg(x, 15)).join('');
@@ -339,7 +345,7 @@ function terminaPodium() {
   const s = joc.s, inainte = R.castigate(R.totalStele(s.album)), k = R.cheie(s.cerere), vechi = s.album[k]?.stele, purtate = R.piesele(s.tinuta);
   const stele = [R.steleCatel(s.cerere, s.tinuta), R.steleCritic(s.ghem, s.tinuta), R.steleToba(joc.aprinse)];
   const total = stele[0] + stele[1] + stele[2];
-  joc.rezultat = { stele, total, toate: stele.every((x, i) => x === 3 || (i === 1 && !s.ghem)), mesaj: R.mesaj({ catel: stele[0], critic: stele[1], toba: stele[2], becuri: joc.aprinse, inainte: vechi }, s.nume) };
+  joc.rezultat = { stele, total, toate: stele.every((x, i) => x === 3 || (i === 1 && !s.ghem)), mesaj: R.mesaj({ catel: stele[0], critic: stele[1], toba: stele[2], becuri: joc.aprinse, inainte: vechi }, cuCine()) };
   if (total > (vechi ?? 0) || (total === vechi && !(s.ghem && s.album[k].din))) s.album[k] = { stele: total, ...(!s.ghem && { din: 6 }), piese: purtate, tinuta: structuredClone(s.tinuta), baza: s.baza, blugi: s.blugi };
   joc.rezultat.premiu = R.castigate(R.totalStele(s.album)).find((p) => !inainte.includes(p));
   if (joc.rezultat.premiu === 'melodie') s.melodie = 1;
@@ -356,9 +362,9 @@ function terminaPodium() {
   faza('raspuns');
 }
 function pastreazaPoza() {
-  const s = joc.s, scurt = s.nume.scurt ? `, ${s.nume.scurt}` : '';
+  const s = joc.s;
   s.poze = [{ ...structuredClone(s.liber), fel: fel() }, ...s.poze].slice(0, 12);
-  joc.rezultat = { stele: [3, 3, 3], mesaj: `Gata poza${scurt}!`, poza: s.poze[0] };
+  joc.rezultat = { stele: [3, 3, 3], mesaj: `Gata poza, ${cuCine().scurt}!`, poza: s.poze[0] };
   salveaza();
   S.stea(2);
   arataFinalul();
@@ -508,7 +514,7 @@ function pune(da) {
 let apasLung = null, deschisNume = false;
 $('pauza').addEventListener('pointerdown', () => {
   deschisNume = false;
-  apasLung = setTimeout(() => { deschisNume = true; pune(true); $('oprit').hidden = true; $('scurt').value = joc.s.nume.scurt ?? ''; $('lung').value = joc.s.nume.lung ?? ''; $('nume').hidden = false; }, 3000);
+  apasLung = setTimeout(() => { deschisNume = true; pune(true); $('oprit').hidden = true; $('scurt').value = joc.s.nume.scurt ?? ''; $('lung').value = joc.s.nume.lung ?? ''; $('scurt').placeholder = $('lung').placeholder = numele(D.desenat.id); $('nume').hidden = false; }, 3000);
 });
 for (const f of ['pointerup', 'pointerleave', 'pointercancel']) $('pauza').addEventListener(f, () => clearTimeout(apasLung));
 $('pauza').addEventListener('click', () => { if (!deschisNume) pune(true); });
@@ -554,36 +560,45 @@ $('iesi').addEventListener('click', () => {
 document.addEventListener('visibilitychange', () => { if (document.hidden) pune(true); else if (peDisc() !== scris) location.reload(); else readuce3d(); });
 addEventListener('pagehide', () => pune(true));
 
-function salut() { $('salut').textContent = joc.s.nume.scurt ? `Salut, ${joc.s.nume.scurt}!` : 'Salut!'; }
+function salut() { const cine = joc.s.nume.scurt || numele(dataTrecuta); $('salut').textContent = cine ? `Salut, ${cine}!` : 'Salut!'; }
 $('porneste').addEventListener('click', () => { S.deschide(); S.buton(); arataCererea(false); });
 addEventListener('pointerdown', () => S.deschide());
 for (const f of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(f, (e) => e.preventDefault());
 
 // ---------- alegerea personajului ----------
-// Mijlocul dintre cele doua personaje, cat stau de el si marimea inelului, in metri: aleea are 0,74 m de la mijloc la iarba aici si mai putin in rest.
-const ALEE = { centru: [0, 0, 0.32], jumatate: 0.35, cerc: 0.9 };
-// Pe laptop camera sta mai in dreapta, deci ce e in spatele lor se vede mutat.
-const intreEi = () => ({ pos: [joc.lat ? -0.07 : 0, 0, -0.5], ry: 5 });
+// Mijlocul lor, cat stau de el si marimea inelului, in metri, dupa cate personaje sunt: aleea are 0,74 m de la mijloc la iarba aici si mai putin in rest.
+const MIJLOC = [0, 0, 0.32], ALEE = { 2: { jumatate: 0.35, cerc: 0.9 }, 3: { jumatate: 0.48, cerc: 0.75 } };
+// Pe laptop camera sta mai in dreapta, deci ce e in spatele lor se vede mutat. Intre trei catelul nu mai incape si sta langa ei.
+const loculCatelului = () => (joc.cate === 2 ? { pos: [joc.lat ? -0.07 : 0, 0, -0.5], ry: 5 } : joc.lat ? { pos: [-1.12, 0, 0.05], ry: 32 } : { pos: [-0.88, 0, 0], ry: 20 });
 function deschideAlegerea(figuri, apoi) {
-  const { om, trei } = joc, dinainte = om.personaj;
+  const { om, trei } = joc, dinainte = om.p;
   // Locurile de pe ecran se masoara cu camera gradinii, care pana aici poate sa nu fi fost pusa niciodata.
   om.lume.vedere('imbracare', { x: W / 2, y: H, scara: 1, lat: joc.lat, noapte: are('cer'), ...semnele(joc.s.cerere) });
   joc.alegere = trei.alegere({
-    T: om.T, scena: om.s, gazda: $('start'), start: $('porneste'), figuri, ales: joc.tine.citeste(), cunoscut: joc.tine.ultimul(), ...ALEE, cortina: joc.cortina,
+    T: om.T, scena: om.s, gazda: $('start'), start: $('porneste'), figuri, ales: joc.tine.citeste(), cunoscut: joc.tine.ultimul(), centru: MIJLOC, ...ALEE[figuri.length], cortina: joc.cortina,
     proiecteaza: (p) => om.lume.loc([p.x, p.y, p.z]),
     laAtingere: (id) => {
       joc.tine.scrie(id); S.deschide(); S.buton();
       // Se cheama si pentru cel de acum: opreste o incarcare inceputa si parasita.
-      const gata = om.personaj === id, vine = om.alege(id);
+      const gata = om.personaj === id && om.intreg, vine = om.alege(id);
       return gata ? null : vine;
     },
-    laAles: () => { inchideAlegerea(); if (om.personaj !== dinainte) leaga3d(); apoi(); },
+    laAles: () => { inchideAlegerea(); if (om.p !== dinainte) schimbaPersonajul(); apoi(); },
     laEroare: (e) => console.error('personajul nu a venit', e),
   });
   joc.inalt = Math.max(...figuri.map((f) => f.inalt));
+  joc.cate = figuri.length;
   $('salut').hidden = $('oprit').hidden = true;
   arataFaza('start');
   cadru(performance.now());
+  // Hainele celui de data trecuta vin cat se alege; daca nu ajung, le cere atingerea.
+  if (!om.intreg) om.alege(om.personaj).catch(() => {});
+}
+function schimbaPersonajul() {
+  const vechi = cuCine().scurt;
+  leaga3d();
+  // In pauza de la rezultat mesajul e scris deja.
+  if (joc.rezultat) $('mesaj').textContent = joc.rezultat.mesaj = joc.rezultat.mesaj.replace(vechi, cuCine().scurt);
 }
 function inchideAlegerea() {
   if (!joc.alegere) return;
@@ -616,7 +631,7 @@ function readuce3d() {
   joc.incercatLa = acum;
   aduce3d(cu3d).catch((e) => { joc.pierderi++; joc.pierdut = true; console.error('personajul 3D nu a revenit', e); });
 }
-// Cat vine 3D-ul, la inceput se vede numai gradina: in locul papusii desenate vine alegerea, cu amandoi.
+// Cat vine 3D-ul, la inceput se vede numai gradina: in locul papusii desenate vine alegerea.
 async function aduce3d(varianta) {
   const arata = (da) => { joc.vine = !da; $('porneste').hidden = !da; }, ceas = setTimeout(arata, 15000, true);
   arata(false);
@@ -628,7 +643,8 @@ async function incarca3d(varianta) {
   const { personaj3d, calitate, potriveste, amintire, perdea } = joc.trei = await import('./personaj3d.js'), gradina = adresa.get('gradina') !== 'desenata';
   joc.tine = amintire('podiumul');
   joc.cortina ??= perdea(tel, '#1f2f55');
-  const om = await personaj3d(lume, varianta || (mouse.matches ? 'calculator' : 'telefon'), { culori: D.CULORI, blugii: D.BLUGI, colanti: D.COLANTI, tesatura: D.tesatura, seLeaga, gradina, personaj: joc.tine.citeste() }), figuri = joc.faza === 'start' && om.lume && await om.figuri();
+  const om = await personaj3d(lume, varianta || (mouse.matches ? 'calculator' : 'telefon'), { culori: D.CULORI, blugii: D.BLUGI, colanti: D.COLANTI, tesatura: D.tesatura, seLeaga, gradina, personaj: joc.tine.citeste(), faraHaine: gradina && joc.faza === 'start' }), figuri = joc.faza === 'start' && om.lume && await om.figuri();
+  if (joc.faza !== 'start') await om.alege(om.personaj);
   for (const x of gradina ? [lume] : [spate, lume]) { x.className = 'strat'; x.setAttribute('aria-hidden', 'true'); panza.before(x); }
   lume.addEventListener('webglcontextlost', () => {
     inchideAlegerea();
@@ -697,11 +713,11 @@ export function cadru(acum) {
   const v = { ms, tinuta, baza, blugi, ...semnele(joc.liber ? [] : s.cerere), cer: are('cer'), dansJos: are('dans'), criticDoarme: !activ(), ghirlanda: joc.susY + 6, u, m: W / 2, larg: joc.lat ? 1.2 : 1, taste: mouse.matches && s.runda <= 2 };
   if (joc.om) Object.assign(v, { ...(joc.om.lume ? { lume: joc.om.lume } : { spate: joc.spate }), papusa: (q) => joc.om.deseneaza({ ...q, ms, tinuta, baza, blugi, unghi: joc.unghi ?? 0, miscare: miscareAcum(ms) }) });
   if (joc.alegere) {
-    const { k: pe, y } = joc.trei.incadrare({ W, sus: joc.susY + 6 * u, jos: H - 34 * u, inalt: joc.inalt }), ea = joc.om.p.om;
+    const { k: pe, y } = joc.trei.incadrare({ W, sus: joc.susY + 6 * u, jos: H - Math.max(34 * u, joc.trei.subNume(H)), inalt: joc.inalt, cate: joc.cate }), ea = joc.om.p.om;
     // Camera se da prin locul si marimea din punctul [0, 0, 0]; de acolo pana la mijlocul lor raportul nu depinde de marire.
-    const o = joc.om.lume.loc([0, 0, 0]), q = joc.om.lume.loc(ALEE.centru), scara = (pe / q.k) * o.k, m = W / 2 - ((q.x - o.x) * pe) / q.k, picioare = y - ((q.y - o.y) * pe) / q.k;
+    const o = joc.om.lume.loc([0, 0, 0]), q = joc.om.lume.loc(MIJLOC), scara = (pe / q.k) * o.k, m = W / 2 - ((q.x - o.x) * pe) / q.k, picioare = y - ((q.y - o.y) * pe) / q.k;
     joc.alegere.actualizeaza(dt);
-    joc.om.lume.L.catel.pune(intreEi());
+    joc.om.lume.L.catel.pune(loculCatelului());
     // Pozele hainelor se fac intre cadre, din personajul intreg, deci el se ascunde numai cat se deseneaza alegerea.
     ea.visible = false;
     Scena.imbracare(c, W, H, { ...v, m, picioare, scara: (scara * 1.62) / 172, aprinse: 12 });

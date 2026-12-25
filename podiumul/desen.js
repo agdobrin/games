@@ -1,3 +1,5 @@
+import { PERSONAJE } from './personaje.js';
+
 // Safari mai vechi de 16 nu are roundRect; raza e mereu un singur numar in joc.
 for (const f of [CanvasRenderingContext2D, Path2D]) f.prototype.roundRect ??= function (x, y, w, h, r) { const k = Math.min(r, w / 2, h / 2); this.moveTo(x + k, y); this.arcTo?.(x + w, y, x + w, y + h, k); this.arcTo?.(x + w, y + h, x, y + h, k); this.arcTo?.(x, y + h, x, y, k); this.arcTo?.(x, y, x + w, y, k); this.closePath(); };
 
@@ -137,23 +139,20 @@ const membru = (c, puncte, w, culoare) => {
   c.strokeStyle = culoare; c.lineWidth = w; c.lineCap = c.lineJoin = 'round';
   c.beginPath(); puncte.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke();
 };
-const PIELE = '#EDBE97', PAR = '#3B2318', PAR2 = '#5A3826';
-/** Cine e papusa desenata: '1' sau '2'. Pozele sunt aceleasi, fiindca siluetele de pe podium spun ce dans urmeaza. */
+/** Cine e papusa desenata: id-ul din personaje.js. Pozele sunt aceleasi, fiindca siluetele de pe podium spun ce dans urmeaza. */
 export const desenat = { id: '1' };
 export const BLUGI = ['#4A6FA5', '#41434F', '#8C97A8'], COLANTI = '#3A3848';
-// Tinuta de baza a lui: blugii in cele trei nuante si culoarea manecilor, a gulerului si a talpilor.
-const BLUGI_EL = ['#B59A72', '#6B7052', '#2E3A55'], BLEUMARIN_EL = '#2B3A55';
 
 export function papusa(c, p, tinuta, { baza = 'gri', blugi = 0, doar = null, puls = null } = {}) {
   const arata = (id) => !doar || doar === id;
   const are = (id) => Object.values(tinuta).find((h) => h?.p === id);
   const tes = (id, q) => tesatura(q, are(id)?.m);
   const cul = (id) => tes(id, CULORI[are(id)?.c] ?? '#999999');
-  const spate = p.sx < 0, el = desenat.id === '2';
+  const spate = p.sx < 0, { maneci, guler, blugi: ai, fusta: croiala, papusa: fel } = PERSONAJE[desenat.id].podiumul, scurt = fel.par === 'scurt', scurti = croiala !== 'fusta', PIELE = fel.piele, [PAR, PAR2] = fel.culoarePar;
   c.save();
   c.translate(p.x, p.y);
   c.scale((spate ? -1 : 1) * (0.55 + 0.45 * Math.abs(p.sx)), 1);
-  if (el && !doar) c.scale(0.955, 0.955);
+  if (!doar) c.scale(fel.marime, fel.marime);
 
   const sold = [[-8 + p.hx, -60 + p.hy], [8 + p.hx, -60 + p.hy]];
   const glezna = [[p.plx, p.ply - 7], [p.prx, p.pry - 7]];
@@ -167,12 +166,12 @@ export function papusa(c, p, tinuta, { baza = 'gri', blugi = 0, doar = null, pul
   const torsul = (f) => { c.save(); c.translate(ox, oy - 60); c.rotate(p.tors); c.translate(0, 60); f(); c.restore(); };
   const PARUL = 'M-25,-126 C-29,-163 29,-163 25,-126 C33,-112 38,-97 31,-84 C24,-78 16,-85 8,-81 C3,-79 -3,-79 -8,-81 C-16,-85 -24,-78 -31,-84 C-38,-97 -33,-112 -25,-126 Z';
 
-  if (!doar && !spate && !el) capul(() => { plin(c, PARUL, PAR); linie(c, 'M-28,-104 C-32,-96 -31,-90 -27,-86 M28,-104 C32,-96 31,-90 27,-86', PAR2, 2.5); });
+  if (!doar && !spate && !scurt) capul(() => { plin(c, PARUL, PAR); linie(c, 'M-28,-104 C-32,-96 -31,-90 -27,-86 M28,-104 C32,-96 31,-90 27,-86', PAR2, 2.5); });
 
   if (!doar) {
-    const cei = el ? BLUGI_EL : BLUGI, q = are('fusta') ? COLANTI : cei[blugi] ?? cei[0];
+    const cei = ai ?? BLUGI, q = are('fusta') ? COLANTI : cei[blugi] ?? cei[0];
     if (!are('pantaloni')) for (const i of [0, 1]) membru(c, picior[i], are('fusta') ? 9 : 12.5, i ? q : nuanta(q, -0.06));
-    if (!are('cizme') && !are('bascheti')) for (const [x, y] of glezna) { cerc(c, x, y + 4.5, 9.5, '#FFFFFF', 5.5); linie(c, `M${x - 8},${y + 8} H${x + 8}`, el ? BLEUMARIN_EL : '#9AA0AA', 2); }
+    if (!are('cizme') && !are('bascheti')) for (const [x, y] of glezna) { cerc(c, x, y + 4.5, 9.5, '#FFFFFF', 5.5); linie(c, `M${x - 8},${y + 8} H${x + 8}`, maneci ?? '#9AA0AA', 2); }
   }
   if (are('cizme') && arata('cizme')) for (const i of [0, 1]) {
     const [x, y] = glezna[i], g = picior[i][1], k = 0.42;
@@ -205,10 +204,10 @@ export function papusa(c, p, tinuta, { baza = 'gri', blugi = 0, doar = null, pul
   const mainile = () => { for (const [x, y] of mana) cerc(c, x, y, 5.2, PIELE); };
   const TORS = 'M-18,-103 C-10,-107 10,-107 18,-103 C22,-90 19,-72 19,-58 C10,-55 -10,-55 -19,-58 C-19,-72 -22,-90 -18,-103 Z';
   if (!doar) {
-    maneca(12, el ? BLEUMARIN_EL : nuanta(b, -0.05)); mainile();
-    torsul(() => { plin(c, TORS, b); if (!spate) { cerc(c, 0, -105, 7, PIELE, 5); linie(c, 'M-8,-105 Q0,-97 8,-105', el ? BLEUMARIN_EL : nuanta(b, -0.14), el ? 3.5 : 2.5); } linie(c, 'M-12,-94 V-62 M-4,-94 V-62 M4,-94 V-62 M12,-94 V-62', nuanta(b, -0.07), 1.2); });
+    maneca(12, maneci ?? nuanta(b, -0.05)); mainile();
+    torsul(() => { plin(c, TORS, b); if (!spate) { cerc(c, 0, -105, 7, PIELE, 5); linie(c, 'M-8,-105 Q0,-97 8,-105', guler ?? nuanta(b, -0.14), guler ? 3.5 : 2.5); } linie(c, 'M-12,-94 V-62 M-4,-94 V-62 M4,-94 V-62 M12,-94 V-62', nuanta(b, -0.07), 1.2); });
   }
-  if (el && are('fusta') && arata('fusta')) {
+  if (scurti && are('fusta') && arata('fusta')) {
     const q = CULORI[are('fusta').c], x0 = p.hx, y0 = p.hy;
     for (const i of [0, 1]) {
       const [s, g] = picior[i], a = i ? 1 : -1, l = Math.hypot(g[0] - s[0], g[1] - s[1]) || 1, nx = ((g[1] - s[1]) / l) * a, ny = (-(g[0] - s[0]) / l) * a, jos = [g[0] + nx * 12, g[1] + ny * 12, g[0] - nx * 9, g[1] - ny * 9];
@@ -272,8 +271,8 @@ export function papusa(c, p, tinuta, { baza = 'gri', blugi = 0, doar = null, pul
   });
 
   if (!doar) capul(() => {
-    if (el) for (const s of [-20, 20]) { cerc(c, s, -122, 4.6, PIELE, 6); cerc(c, s, -122, 2.2, nuanta(PIELE, -0.16), 3.4); }
-    if (el && spate) { cerc(c, 0, -125, 19, PIELE, 20); plin(c, 'M-19,-119 C-25,-155 25,-155 19,-119 C13,-109 -13,-109 -19,-119 Z', PAR); linie(c, 'M-9,-139 C-12,-131 -12,-124 -10,-117 M9,-139 C12,-131 12,-124 10,-117', PAR2, 1.6); return; }
+    if (scurt) for (const s of [-20, 20]) { cerc(c, s, -122, 4.6, PIELE, 6); cerc(c, s, -122, 2.2, nuanta(PIELE, -0.16), 3.4); }
+    if (scurt && spate) { cerc(c, 0, -125, 19, PIELE, 20); plin(c, 'M-19,-119 C-25,-155 25,-155 19,-119 C13,-109 -13,-109 -19,-119 Z', PAR); linie(c, 'M-9,-139 C-12,-131 -12,-124 -10,-117 M9,-139 C12,-131 12,-124 10,-117', PAR2, 1.6); return; }
     if (spate) { plin(c, PARUL, PAR); linie(c, 'M-14,-140 C-18,-116 -16,-100 -18,-88 M0,-146 V-86 M14,-140 C18,-116 16,-100 18,-88', PAR2, 2); return; }
     cerc(c, 0, -125, 19, PIELE, 20);
     cerc(c, -12, -117, 4, 'rgba(226,120,110,.35)', 3); cerc(c, 12, -117, 4, 'rgba(226,120,110,.35)', 3);
@@ -281,17 +280,17 @@ export function papusa(c, p, tinuta, { baza = 'gri', blugi = 0, doar = null, pul
     if (p.ochi > 0.4) { for (const s of [-8.5, 8.5]) { cerc(c, s, y, 3.6, '#FFFFFF', 4); cerc(c, s + x, y + p.privY * 0.4, 2.6, '#2C1810', 3); cerc(c, s + x + 0.9, y - 1.2 + p.privY * 0.4, 0.9, '#FFFFFF'); } }
     else linie(c, `M-12,${y} Q-8.5,${y + 2.5} -5,${y} M5,${y} Q8.5,${y + 2.5} 12,${y}`, '#2C1810', 1.8);
     linie(c, 'M-13,-131.5 Q-9,-134 -4.5,-132 M4.5,-132 Q9,-134 13,-131.5', PAR, 2.2);
-    c.strokeStyle = '#B9283C'; c.lineWidth = 1.7;
-    if (!el) for (const s of [-15.5, 2.5]) { c.beginPath(); c.roundRect(s, -130, 13, 11.5, 4.5); c.stroke(); }
-    if (!el) linie(c, 'M-2.500,-125.500 H2.500', '#B9283C', 1.7);
+    c.strokeStyle = fel.ochelari; c.lineWidth = 1.7;
+    if (fel.ochelari) for (const s of [-15.5, 2.5]) { c.beginPath(); c.roundRect(s, -130, 13, 11.5, 4.5); c.stroke(); }
+    if (fel.ochelari) linie(c, 'M-2.500,-125.500 H2.500', fel.ochelari, 1.7);
     linie(c, 'M-1.500,-118 Q0,-116.500 1.500,-118', '#C98A68', 1.5);
     const z = p.zambet;
     if (z > 0.9) { plin(c, 'M-7,-113.500 Q0,-104 7,-113.500 Q0,-111.500 -7,-113.500 Z', '#8A3B2E'); linie(c, 'M-7,-113.500 Q0,-111 7,-113.500', '#8A3B2E', 1.4); }
     else linie(c, `M-6,-112 Q${1},${-112 + 5 * z} 6.500,${-112.500 - z}`, '#8A3B2E', 1.8);
-    if (el) { plin(c, 'M-19.500,-122 C-25,-156 25,-156 19.500,-122 C18,-129 17,-134 13,-137 C6,-139 -6,-139 -13,-137 C-17,-134 -18,-129 -19.500,-122 Z', PAR); linie(c, 'M-10,-144 L-8,-140 M-3,-146 L-1.500,-141.500 M4,-146 L5,-141.500 M11,-143.500 L11,-140', PAR2, 1.6); return; }
+    if (scurt) { plin(c, 'M-19.500,-122 C-25,-156 25,-156 19.500,-122 C18,-129 17,-134 13,-137 C6,-139 -6,-139 -13,-137 C-17,-134 -18,-129 -19.500,-122 Z', PAR); linie(c, 'M-10,-144 L-8,-140 M-3,-146 L-1.500,-141.500 M4,-146 L5,-141.500 M11,-143.500 L11,-140', PAR2, 1.6); return; }
     plin(c, 'M-20,-121 C-25,-158 25,-158 20,-121 C17,-134 9,-140 -1,-142 C-10,-140 -17,-133 -20,-121 Z', PAR);
     linie(c, 'M-1,-149 C-9,-146 -15,-140 -18,-131 M4,-148 C11,-145 15,-139 18,-131', PAR2, 1.6);
-    cerc(c, -20, -115, 1.4, '#E8B84A'); cerc(c, 20, -115, 1.4, '#E8B84A');
+    if (fel.cercei) { cerc(c, -20, -115, 1.4, '#E8B84A'); cerc(c, 20, -115, 1.4, '#E8B84A'); }
   });
   if (are('sapca') && arata('sapca')) capul(() => {
     const g = CULORI[are('sapca').c];
