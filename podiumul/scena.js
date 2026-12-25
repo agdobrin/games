@@ -189,7 +189,7 @@ export function podium(fata, W, H, v) {
   if (v.numaratoare !== null) for (let i = 0; i < 4; i++) { c.fillStyle = i < v.numaratoare ? '#F08A3C' : 'rgba(255,246,228,.6)'; c.beginPath(); c.arc(x + (i - 1.5) * 34 * u, H * 0.3, 11 * u, 0, TAU); c.fill(); }
   if (v.raspuns) {
     const g = c.createRadialGradient(x, y - 90 * v.scara, 70 * u, x, y - 90 * v.scara, H * 0.62);
-    g.addColorStop(0, 'rgba(15,20,45,0)'); g.addColorStop(1, 'rgba(15,20,45,.5)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    g.addColorStop(0, 'rgba(15,20,45,0)'); g.addColorStop(1, `rgba(15,20,45,${(larg > 1 ? 0.22 : 0.5) * v.umbra})`); c.fillStyle = g; c.fillRect(0, 0, W, H);
     v.stele.forEach((n, i) => { if (n && v.reactie[i] > 0) for (let k = 0; k < 3; k++) { const t = Math.min(1, Math.max(0, v.reactie[i] * 3 - k * 0.5)); if (t > 0) stea(c, loc[i][0] + (k - 1) * 31 * u, loc[i][1] - (k === 1 ? 7 * u : 0), 15 * u * (k < n ? t + Math.sin(t * Math.PI) * 0.5 : t * 0.8), k < n); } });
   }
 }

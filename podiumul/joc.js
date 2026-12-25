@@ -64,7 +64,10 @@ const piese = () => R.deschise(joc.s.runda, R.totalStele(joc.s.album));
 const icoane = (cerere, m) => cerere.map((s) => `<span>${D.temaSvg(s, m)}</span>`).join('');
 
 function faza(f) {
+  joc.dinCerere = joc.faza === 'cerere';
   joc.faza = f;
+  joc.unghi = 0;
+  joc.rotire = null;
   document.activeElement?.blur();
   joc.inceput = performance.now();
   if (f !== 'podium') S.opresteTact();
@@ -237,7 +240,7 @@ $('culori').addEventListener('click', (e) => {
 });
 
 // ---------- podiumul ----------
-const BAT = R.BATAIE, MESAJ = 800, ALEGE = 'Alege un dans';
+const BAT = R.BATAIE, MESAJ = 800, TARZIU = 700;
 export function urcaPePodium() {
   const s = joc.s, h = R.HARTI[R.alegeHarta({ runda: s.runda, ritmBun: s.ritmBun })];
   joc.harta = { final: h.final, semne: h.semne.map((x) => ({ ...x })) };
@@ -260,6 +263,8 @@ function prinde(semn, dir) {
   S.prins(joc.harta.semne.filter((x) => x.stare === 'prins').length - 1);
   if (dir) { S.dans(); joc.semnal = null; }
 }
+// Dansul ramane deschis si dupa bataie cat tine degetul pe ecran sau cat scrie sa aleaga.
+const maiAlege = (s, t) => s.fel === 'dans' && t < s.b * BAT + TARZIU && (joc.atingere?.semn === s || (joc.semnal?.semn === s && t - joc.semnal.la < MESAJ));
 const timpulAtingerii = (e) => performance.now() - joc.t0 - Math.max(0, Math.min(120, performance.now() - e.timeStamp));
 
 export function apasa(t, dir = null) {
@@ -271,19 +276,20 @@ export function apasa(t, dir = null) {
     prinde(joc.harta.semne[0]);
     return null;
   }
-  const semn = R.semnulLa(joc.harta.semne, t, usurinta()) ?? R.dansulLa(joc.harta.semne, t);
+  const semn = R.semnulLa(joc.harta.semne, t, usurinta()) ?? R.dansulLa(joc.harta.semne, t) ?? joc.harta.semne.find((s) => !s.stare && t > s.b * BAT && maiAlege(s, t));
   if (!semn) { pelanga(t); return null; }
   if (semn.fel === 'apasa') { prinde(semn); return null; }
   if (dir) { prinde(semn, dir); return null; }
   return semn;
 }
 // `ferit`: cat se vede mesajul, sub cerc e si cartonasul dansului de jos.
-function spune(text, la) {
+function spune(text, la, semn) {
   const ferit = are('dans') && joc.harta.semne.some((s) => s.fel === 'dans' && !s.stare && la + MESAJ > (s.b - R.VEDE_DANSUL) * BAT);
-  joc.semnal = { text, la, ferit };
+  joc.semnal = { text, la, ferit, semn };
 }
+const cereDansul = (semn) => spune('Alege un dans', joc.t, semn);
 function pelanga(t) {
-  const x = joc.harta.semne.find((s) => s.fel === 'apasa' && (s.stare === 'ratat' ? t < s.b * BAT + 700 : !s.stare && t < s.b * BAT && t > s.b * BAT - 400));
+  const x = joc.harta.semne.find((s) => (s.stare === 'ratat' ? t < s.b * BAT + TARZIU : s.fel === 'apasa' && !s.stare && t < s.b * BAT && t > s.b * BAT - 400));
   if (x) spune(x.stare ? 'Prea tarziu' : 'Prea devreme', t);
 }
 function pasulPodiumului(acum) {
@@ -294,7 +300,11 @@ function pasulPodiumului(acum) {
   }
   joc.t = acum - joc.t0;
   if (asteaptaPrima() && joc.t > 5 * BAT + R.DUPA) { joc.t0 += 4 * BAT; joc.t -= 4 * BAT; joc.sarit -= 4 * BAT; }
-  for (const s of joc.harta.semne) if (!s.stare && joc.t > s.b * BAT + R.DUPA + usurinta() && !(joc.atingere?.semn === s && joc.t < s.b * BAT + 700)) { s.stare = 'ratat'; s.la = joc.t; if (joc.t - joc.ratatLa > 2400) joc.ratatLa = joc.t; }
+  for (const s of joc.harta.semne) if (!s.stare && joc.t > s.b * BAT + R.DUPA + usurinta() && !maiAlege(s, joc.t)) {
+    s.stare = 'ratat'; s.la = joc.t;
+    if (joc.t - joc.ratatLa > 2400) joc.ratatLa = joc.t;
+    if (joc.semnal?.semn === s || joc.atingere?.semn === s) spune('Prea tarziu', joc.t);
+  }
   S.tactPodium(joc.t, joc.harta.final - 2);
   if (joc.t >= joc.harta.final * BAT) terminaPodium();
 }
@@ -384,8 +394,8 @@ function arataFinalul() {
   faza('final');
   if (joc.rezultat.toate) joc.om?.lume?.confeti([D.CULORI[R.culoareaTinutei(imbracata().tinuta)], D.CULORI.G, D.CULORI.P, '#FFF6E4']);
 }
-// Cine bate mai departe in ritm nu sare peste stele si peste rezultat. Dupa `DESTUL` conteaza orice apasare, ca butonul sa nu para mort.
-const RAGAZ = 1000, DESTUL = 5000;
+// Cine bate mai departe in ritm (semnele vin la 1,2 s) nu sare peste stele si peste rezultat. Dupa `DESTUL` conteaza orice apasare, ca butonul sa nu para mort.
+const RAGAZ = 1300, DESTUL = 3000;
 addEventListener('pointerdown', (e) => { joc.ragaz = e.timeStamp - (joc.atinsLa ?? -Infinity); joc.atinsLa = e.timeStamp; }, true);
 // O apasare facuta pe ecranul dinainte nu are voie sa cada pe butonul abia aparut.
 tel.addEventListener('click', (e) => {
@@ -433,7 +443,7 @@ $('caiet').addEventListener('click', () => { S.deschide(); S.buton(); deschideAl
 panza.addEventListener('pointerdown', (e) => {
   if (e.button) return;
   if (joc.faza === 'imbracare') { joc.rotire = { id: e.pointerId, x: e.clientX, de: joc.unghi ?? 0 }; return; }
-  if (joc.faza === 'raspuns' && performance.now() - joc.inceput > 500 && joc.ragaz >= RAGAZ) return arataFinalul();
+  if (joc.faza === 'raspuns' && performance.now() - joc.inceput > 500 && joc.ragaz >= RAGAZ) { joc.atinsLa = null; return arataFinalul(); }
   if (joc.faza !== 'podium' || (joc.atingere?.semn && !joc.atingere.semn.stare)) return;
   const t = timpulAtingerii(e);
   joc.atingere = { id: e.pointerId, x: e.clientX, y: e.clientY, semn: apasa(t) };
@@ -451,7 +461,7 @@ function ridica(e) {
   if (a?.id !== e.pointerId) return;
   const fel = a.semn && e.type === 'pointerup' && !joc.pauza && Scena.cartonasul(a.x - cutie.left, a.y - cutie.top);
   if (fel) prinde(a.semn, fel);
-  else if (a.semn && !a.semn.stare && e.type === 'pointerup' && !joc.pauza) spune(ALEGE, joc.t);
+  else if (a.semn && !a.semn.stare && e.type === 'pointerup' && !joc.pauza) cereDansul(a.semn);
   joc.atingere = null;
 }
 addEventListener('pointerup', ridica);
@@ -475,7 +485,8 @@ addEventListener('keydown', (e) => {
   if (!dir && e.key !== ' ') return;
   e.preventDefault();
   if (e.repeat) return;
-  if (apasa(timpulAtingerii(e), dir)) spune(ALEGE, joc.t);
+  const semn = apasa(timpulAtingerii(e), dir);
+  if (semn) cereDansul(semn);
 });
 addEventListener('keyup', (e) => { if (e.key === ' ' && joc.faza === 'podium' && !joc.pauza) e.preventDefault(); });
 
@@ -699,8 +710,9 @@ export function cadru(acum) {
     const picioare = H - 48 * u;
     Scena.imbracare(c, W, H, { ...v, picioare, scara: Math.min(1.55 * u, (picioare - joc.subStart - 6) / 172), poza: pozaDeStat(ms), ghirlanda: joc.susY + 10, aprinse: Math.min(12, Math.floor(trecut / 110)), ...(joc.vine && { papusa() {} }) });
   } else if (joc.faza === 'cerere' || joc.faza === 'imbracare') {
-    const z = joc.faza === 'cerere' ? 1 : 0;
-    Scena.imbracare(c, W, H, { ...v, m: joc.dreapta / 2, picioare: z ? H - 60 * u : joc.picioare, scara: z ? Math.min(joc.scara * 1.12, (H - 60 * u - joc.susY - joc.icoana - 42) / inaltimea()) : joc.scara, poza: pozaDeStat(ms), catelBucuros: acum < (joc.catelBucurosPana ?? 0), tobaPeHaina: ocupata(), hainaNoua: acum - (joc.hainaLa ?? -9999) });
+    // Se misca odata cu panoul de haine, care intra in 0,3 s.
+    const z = joc.faza === 'cerere' ? 1 : joc.dinCerere ? 1 - D.neted((ms - joc.inceput) / 300) : 0, intre = (a, b) => b + (a - b) * z;
+    Scena.imbracare(c, W, H, { ...v, m: joc.dreapta / 2, picioare: intre(H - 60 * u, joc.picioare), scara: intre(Math.min(joc.scara * 1.12, (H - 60 * u - joc.susY - joc.icoana - 42) / inaltimea()), joc.scara), poza: pozaDeStat(ms), catelBucuros: acum < (joc.catelBucurosPana ?? 0), tobaPeHaina: ocupata(), hainaNoua: acum - (joc.hainaLa ?? -9999) });
   } else if (joc.faza === 'podium' || joc.faza === 'raspuns') {
     const raspuns = joc.faza === 'raspuns', nr = joc.reia !== null && !joc.pauza ? Math.floor((acum - joc.reia) / BAT) : null;
     const inele = [], t = joc.t, semne = joc.harta.semne;
@@ -717,7 +729,7 @@ export function cadru(acum) {
     if (raspuns && !joc.pauza) sunaStele(re);
     Scena.podium(c, W, H, {
       ...v, b: t / BAT, drum: joc.om ? 0 : t / BAT, departe: panaInCerc(t - joc.sarit), ...locPodium(), poza: pozaAcum(), aprinse: joc.aprinse, clipa: t - joc.clipaLa, ratat: t - joc.ratatLa, inele, deget: !mouse.matches && !joc.liber && s.runda === 1, semnal: joc.semnal && !raspuns && t - joc.semnal.la < MESAJ ? { ...joc.semnal, a: Math.min(1, (MESAJ - t + joc.semnal.la) / 250) } : null,
-      dansul: d ? { p: (t - (d.b - 2) * BAT) / (2 * BAT), ales: d.dir } : null, numaratoare: nr, raspuns, reactie: re, stele: joc.rezultat?.stele,
+      dansul: d ? { p: (t - (d.b - 2) * BAT) / (2 * BAT), ales: d.dir } : null, numaratoare: nr, raspuns, umbra: Math.min(1, deLa / 400), reactie: re, stele: joc.rezultat?.stele,
       criticClipit: raspuns && re[1] > 0.3 && re[1] < 1.6 ? true : undefined,
     });
   } else {
