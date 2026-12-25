@@ -569,7 +569,7 @@ for (const f of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventLi
 // Mijlocul lor, cat stau de el si marimea inelului, in metri, dupa cate personaje sunt: aleea are 0,74 m de la mijloc la iarba aici si mai putin in rest.
 const MIJLOC = [0, 0, 0.32], ALEE = { 2: { jumatate: 0.35, cerc: 0.9 }, 3: { jumatate: 0.48, cerc: 0.75 } };
 // Pe laptop camera sta mai in dreapta, deci ce e in spatele lor se vede mutat. Intre trei catelul nu mai incape si sta langa ei.
-const loculCatelului = () => (joc.cate === 2 ? { pos: [joc.lat ? -0.07 : 0, 0, -0.5], ry: 5 } : joc.lat ? { pos: [-1.12, 0, 0.05], ry: 32 } : { pos: [-0.88, 0, 0], ry: 20 });
+const loculCatelului = () => (joc.cate === 2 ? { pos: [joc.lat ? -0.07 : 0, 0, -0.5], ry: 5 } : joc.lat ? { pos: [-1.3, 0, 0.05], ry: 32 } : { pos: [-0.88, 0, 0], ry: 20 });
 function deschideAlegerea(figuri, apoi) {
   const { om, trei } = joc, dinainte = om.p;
   // Locurile de pe ecran se masoara cu camera gradinii, care pana aici poate sa nu fi fost pusa niciodata.

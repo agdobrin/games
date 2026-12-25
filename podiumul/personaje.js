@@ -19,8 +19,8 @@ var personaj_3_default = {
     papusa: {
       par: "lung",
       culoarePar: [
-        "#543E30",
-        "#7A5E4A"
+        "#583E2E",
+        "#826149"
       ],
       piele: "#F0BB9A",
       ochelari: null,
