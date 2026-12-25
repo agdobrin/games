@@ -1,4 +1,4 @@
-// ../../../comun/src/personaj-3.json
+// ../../../../src/personaj-3.json
 var personaj_3_default = {
   eticheta: "Joaca cu al treilea",
   podiumul: {
@@ -25,12 +25,12 @@ var personaj_3_default = {
       piele: "#F0BB9A",
       ochelari: null,
       cercei: true,
-      marime: 0.966
+      marime: 0.965
     }
   }
 };
 
-// ../../../comun/src/personaje.js
+// ../../../../src/personaje.js
 var PERSONAJE = {
   1: {
     eticheta: "Joaca cu fata",
