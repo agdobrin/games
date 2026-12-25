@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ro" data-trei="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Podiumul">
+<meta name="theme-color" content="#1F2F55">
+<link rel="icon" type="image/png" sizes="32x32" href="iconita-32.png">
+<link rel="apple-touch-icon" href="iconita-180.png">
+<title>Podiumul</title>
+<link rel="stylesheet" href="stil.css">
+<link rel="stylesheet" href="album.css">
+</head>
+<body>
+<main id="telefon" data-faza="start">
+  <canvas id="scena" aria-hidden="true"></canvas>
+
+  <header id="sus">
+    <button id="pauza" class="rotund" aria-label="Pauza"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
+    <div id="tema" role="img"></div>
+    <button id="ghem" hidden></button>
+  </header>
+
+  <button id="cerere" aria-label="Incepe" hidden></button>
+
+  <button id="podium" class="portocaliu" aria-label="Pe podium" hidden><svg viewBox="0 0 32 32" width="46" height="46"><path d="M8 21h16l5 7H3z" fill="#FFF6E4"/><path d="M8 21h16v-2.500H8z" fill="#FFE0B0"/><path d="M16 2l2.300 4.800 5.200.700-3.800 3.700.900 5.200-4.600-2.500-4.600 2.500.900-5.200-3.800-3.700 5.200-.700z" fill="#FFF6E4"/></svg></button>
+
+  <section id="jos" aria-label="Haine">
+    <div id="culori" role="group" aria-label="Culori"></div>
+    <div id="raft"></div>
+  </section>
+
+  <section id="final" hidden>
+    <div id="rezultat"><p id="mesaj" aria-live="polite"></p><div id="stele"></div><p id="castig" hidden></p></div>
+    <div id="alege">
+      <button id="iar" class="rotund" aria-label="Inca o data"></button>
+      <button id="urmatoarea" class="portocaliu" aria-label="Tema urmatoare"></button>
+    </div>
+  </section>
+
+  <section id="start" class="ecran">
+    <p id="salut"></p>
+    <button id="porneste" class="portocaliu" aria-label="Joaca"><svg viewBox="0 0 24 24" width="52" height="52"><path d="M7 4.500v15l13-7.500z" fill="#FFF6E4" stroke="#FFF6E4" stroke-width="2" stroke-linejoin="round"/></svg></button>
+  </section>
+
+  <button id="caiet" class="rotund" aria-label="Album" hidden><svg viewBox="0 0 24 24" width="30" height="30"><rect x="4" y="2.500" width="16" height="19" rx="3" fill="#8A63D2"/><path d="M7.500 2.500v19" stroke="#1F2F55" stroke-width="2"/><path d="M14 7l1.500 3 3.300.500-2.400 2.300.600 3.300-3-1.600-3 1.600.600-3.300-2.400-2.300 3.300-.500z" fill="#FFC93C"/></svg></button>
+
+  <section id="album" aria-label="Album" hidden></section>
+
+  <section id="oprit" class="ecran" hidden>
+    <button id="continua" class="portocaliu" aria-label="Continua"><svg viewBox="0 0 24 24" width="52" height="52"><path d="M7 4.500v15l13-7.500z" fill="#FFF6E4" stroke="#FFF6E4" stroke-width="2" stroke-linejoin="round"/></svg></button>
+    <button id="sunet" class="rotund mare" aria-label="Sunet"></button>
+    <button id="schimba" class="mic" hidden>Alt personaj</button>
+    <button id="iesi" class="mic" hidden>Inapoi la cereri</button>
+    <button id="capat" class="mic">De la capat</button>
+    <button id="cui" class="mic" hidden>Multumiri</button>
+  </section>
+
+  <form id="nume" class="ecran" autocomplete="off" hidden>
+    <label>Alint<input id="scurt" maxlength="12" autocapitalize="words" autocorrect="off" spellcheck="false"></label>
+    <label>Nume<input id="lung" maxlength="16" autocapitalize="words" autocorrect="off" spellcheck="false"></label>
+    <p>Raman doar pe dispozitivul acesta.</p>
+    <button class="portocaliu trimite">Gata</button>
+  </form>
+
+  <section id="multumiri" class="ecran" aria-label="Multumiri" hidden>
+    <h2>Multumiri</h2>
+    <p>Catelul si pisicile pornesc de la modelele acestor oameni:</p>
+    <p lang="en">"Labrador Dog" by kenchoo, based on "Dog" by all of life, via Sketchfab, CC BY 4.0 (creativecommons.org/licenses/by/4.0), modified</p>
+    <p lang="en">"3d modelling my cat: Fripouille" by guillaume bolis, via Sketchfab, CC BY 4.0 (creativecommons.org/licenses/by/4.0), modified</p>
+    <button id="inapoi" class="portocaliu trimite">Inapoi</button>
+  </section>
+</main>
+<script type="module" src="joc.js"></script>
+</body>
+</html>
